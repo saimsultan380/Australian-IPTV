@@ -4,10 +4,14 @@ import { installGuidePost } from "@/lib/blog-install-guide";
 import { subscriptionPost } from "@/lib/blog-subscription";
 import { onlinePlayerPost } from "@/lib/blog-online-player";
 import { m3uPlaylistPost } from "@/lib/blog-m3u-playlist";
+import { iptvSydneyPost } from "@/lib/blog-iptv-sydney";
+import { iptvBoxAustraliaPost } from "@/lib/blog-iptv-box-australia";
 
 export type { BlogBlock, BlogPost } from "@/lib/blog-types";
 export { onlinePlayerPost } from "@/lib/blog-online-player";
 export { m3uPlaylistPost } from "@/lib/blog-m3u-playlist";
+export { iptvSydneyPost } from "@/lib/blog-iptv-sydney";
+export { iptvBoxAustraliaPost } from "@/lib/blog-iptv-box-australia";
 
 export const blogIndex = {
   title: "Blog",
@@ -15,6 +19,8 @@ export const blogIndex = {
 };
 
 export const posts: BlogPost[] = [
+  iptvSydneyPost,
+  iptvBoxAustraliaPost,
   onlinePlayerPost,
   m3uPlaylistPost,
   channelsPost,
