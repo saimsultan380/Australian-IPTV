@@ -3,39 +3,68 @@ import path from "node:path";
 
 const root = process.cwd();
 const raw = fs.readFileSync(path.join(root, "prompt.md"), "utf8");
-const chunks = raw.split(/^SEO Title:\s*$/m).filter(Boolean);
+
+// Split into the 3 blog chunks
+const chunk1Start = raw.indexOf("SEO Title:");
+const chunk2Start = raw.indexOf("SEO title");
+const chunk3Start = raw.indexOf("H1 / SEO title");
+
+const chunks = [
+  raw.slice(chunk1Start, chunk2Start),
+  raw.slice(chunk2Start, chunk3Start),
+  raw.slice(chunk3Start),
+];
 
 function cleanLine(line) {
   return line
     .replace(/<\/?em>/gi, "")
+    .replace(/<Link\s+url="([^"]+)"\s+title="([^"]+)"\s*\/>/gi, "$2 ($1)")
     .replace(/<a href="([^"]+)">([^<]+)<\/a>/gi, "$2 ($1)")
+    .replace(/<text[^>]*>([^<]*)<\/text>/gi, "$1")
     .replace(/<[^>]+>/g, "")
+    .replace(/A12foronemonth,A25 for three months, A40forsixmonthsandA55 for twelve months\./g, "A$12 for one month, A$25 for three months, A$40 for six months and A$55 for twelve months.")
     .trim();
 }
 
 function parseMeta(chunk) {
   const lines = chunk.replace(/\r\n/g, "\n").split("\n");
-  const seoTitle = cleanLine(lines[0] || lines[1] || "");
   let i = 1;
-  while (i < lines.length && !/^Meta Description:/i.test(lines[i])) i++;
-  i++;
-  const descLines = [];
-  while (i < lines.length && !/^URL Slug:/i.test(lines[i])) {
-    if (lines[i].trim()) descLines.push(cleanLine(lines[i]));
-    i++;
-  }
-  i++;
   while (i < lines.length && !lines[i].trim()) i++;
-  const slugLine = cleanLine(lines[i] || "");
-  const slug = slugLine.replace(/^\/|\/$/g, "");
+  const seoTitle = cleanLine(lines[i] || "");
   i++;
+
+  while (i < lines.length && !/^(Meta Description|Meta description|Suggested URL slug):?/i.test(lines[i])) i++;
+  let slug = "";
+  let description = "";
+
+  // Handle both orderings (Meta Description then URL Slug, or Suggested URL slug then Meta description)
+  for (let pass = 0; pass < 2; pass++) {
+    while (i < lines.length && !lines[i].trim()) i++;
+    const header = lines[i] || "";
+    if (/^(Suggested )?URL [Ss]lug:?/i.test(header)) {
+      i++;
+      while (i < lines.length && !lines[i].trim()) i++;
+      slug = cleanLine(lines[i] || "").replace(/^\/|\/$/g, "");
+      i++;
+    } else if (/^Meta [Dd]escription:?/i.test(header)) {
+      i++;
+      while (i < lines.length && !lines[i].trim()) i++;
+      const descLines = [];
+      while (i < lines.length && !/^(Suggested )?URL [Ss]lug:?/i.test(lines[i]) && lines[i].trim() !== "") {
+        descLines.push(cleanLine(lines[i]));
+        i++;
+      }
+      description = descLines.join(" ").trim();
+    }
+  }
+
   while (i < lines.length && !lines[i].trim()) i++;
   const title = cleanLine(lines[i] || "");
   i++;
   const body = lines.slice(i).join("\n");
   return {
     seoTitle,
-    description: descLines.join(" ").trim(),
+    description,
     slug,
     path: `/${slug}/`,
     title,
@@ -44,148 +73,210 @@ function parseMeta(chunk) {
 }
 
 const H2_SET = new Set([
-  // Blog 1: IPTV Sydney
-  "What Is IPTV and How Does It Work in Sydney?",
-  "Why Consider IPTV in Sydney?",
-  "IPTV Sydney: What Can You Watch?",
-  "IPTV Sports in Sydney",
-  "Which Devices Support IPTV in Sydney?",
-  "Internet Speed Needed for IPTV in Sydney",
-  "How to Set Up IPTV in Sydney",
-  "IPTV Sydney Plans from Australians IPTV",
-  "How to Choose the Right IPTV Provider in Sydney",
-  "Is IPTV Legal in Sydney?",
-  "Frequently Asked Questions About IPTV Sydney",
-  "Explore IPTV Options for Your Sydney Home",
+  // Blog 1: iPhone
+  "Can You Watch IPTV on an iPhone in Australia?",
+  "What Do You Need to Set Up IPTV on an iPhone?",
+  "How to Download an IPTV App on iPhone",
+  "How to Install and Set Up Australia IPTV on iPhone",
+  "How to Watch Aus IPTV on iPhone After Setup",
+  "How to Watch Australia IPTV on iPhone Using Safari",
+  "Can You Watch IPTV on an iPad?",
+  "How to Watch IPTV Australia on a Bigger Screen from Your iPhone",
+  "How Much Internet Data Does IPTV Use on an iPhone?",
+  "Common IPTV on iPhone Problems and How to Fix Them",
+  "What to Do If IPTV Keeps Buffering on iPhone",
+  "Tips for a Better IPTV Experience on iPhone in Australia",
+  "Choosing an IPTV Subscription for Your iPhone",
+  "Is IPTV Legal to Watch on an iPhone in Australia?",
+  "Frequently Asked Questions",
+  "Start Watching IPTV on Your iPhone in Australia",
 
-  // Blog 2: IPTV Box Australia
-  "What Is an IPTV Box?",
-  "How Does an IPTV Box Work?",
-  "Types of IPTV Boxes Available in Australia",
-  "What Features Should You Check Before Buying an IPTV Box?",
-  "Does 4K Support Matter?",
-  "Best IPTV Box for Australian Viewers: What Should You Choose?",
-  "How to Set Up an IPTV Box in Australia",
-  "Internet Speed Required for an IPTV Box",
-  "IPTV Box vs Smart TV: Which Is Better?",
-  "Common IPTV Box Problems and Solutions",
-  "IPTV Box Prices in Australia: What Should You Expect?",
-  "IPTV Subscription Compatibility with Australians IPTV",
-  "Is Using an IPTV Box Legal in Australia?",
-  "Frequently Asked Questions About IPTV Boxes",
-  "Choose the Right IPTV Box for Your Home",
+  // Blog 2: Free Popular IPTV Playlist
+  "What Is a Free Popular IPTV Playlist?",
+  "Where to Find Free Popular IPTV Playlists",
+  "Free IPTV M3U Playlist: How Does It Work?",
+  "M3U vs M3U8",
+  "How to Add a Free IPTV Playlist to an IPTV Player",
+  "How to Use Free IPTV Playlists on Different Devices",
+  "Why Do Free IPTV Playlists Stop Working?",
+  "How to Fix an IPTV Playlist That Is Not Working",
+  "Free IPTV Playlist vs Paid IPTV Subscription",
+  "Looking for a More Convenient IPTV Setup in Australia?",
+  "Is It Safe to Use Free Popular IPTV Playlists?",
+
+  // Blog 3: Best IPTV Australia
+  "What Makes the Best IPTV Provider in Australia?",
+  "Why Choose Australians IPTV for Your Streaming Needs?",
+  "Australians IPTV Subscription Plans and Pricing",
+  "How to Choose the Best IPTV Service in Australia",
+  "Best IPTV Australia: Which Devices Can You Use?",
+  "What Content Can You Watch with an IPTV Subscription?",
+  "How to Get Started with Australians IPTV",
+  "Is IPTV Legal in Australia?",
+  "Why Australians Choose a Flexible IPTV Setup",
+  "Get Started with Australians IPTV Today",
 ]);
 
 const H3_SET = new Set([
   // Blog 1
-  "1. Watch Different Types of Entertainment",
-  "2. Use Your Existing Streaming Devices",
-  "3. Choose a Suitable Subscription Duration",
-  "4. Watch at Home or on Compatible Devices",
-  "Tips for Better IPTV Streaming",
-  "Step 1: Choose your IPTV service",
-  "Step 2: Check your device",
-  "Step 3: Install a compatible IPTV player",
-  "Step 4: Add your access details",
-  "Step 5: Load and test your channels",
+  "Step 1: Open the Apple App Store",
+  "Step 2: Search for an IPTV Player",
+  "Step 3: Check the Application Details",
+  "Step 4: Tap Get or Download",
+  "Step 5: Open the Installed App",
+  "Method 1: Set Up IPTV on iPhone Using an M3U Playlist URL",
+  "Method 2: Set Up IPTV Australia on iPhone Using Xtream Codes",
+  "Method 3: Import an M3U Playlist File",
+  "Using Apple AirPlay",
+  "Using Screen Mirroring",
+  "Tips to Reduce IPTV Data Usage",
 
   // Blog 2
-  "1. Android TV Boxes",
-  "2. Google TV Streaming Devices",
-  "3. Dedicated IPTV Set-Top Boxes",
-  "4. Amazon Fire TV Devices",
-  "Step 1: Connect the IPTV Box to Your Television",
-  "Step 2: Connect to Your Internet",
-  "Step 3: Complete the Initial Setup",
-  "Step 4: Install an IPTV Player",
-  "Step 5: Add Your IPTV Access Details",
-  "Step 6: Test Your Channels",
+  "1. IPTV-org Public Playlist Project",
+  "2. Public Broadcaster Streaming Platforms",
+  "3. Open-Source IPTV Directories",
+  "Free IPTV Playlist on Amazon Firestick",
+  "Free IPTV Playlist on Android TV",
+  "Free IPTV Playlist on Samsung and LG Smart TVs",
+  "Free IPTV Playlist on iPhone and iPad",
+  "Free IPTV Playlist on Windows and Mac",
+  "1. Check the playlist URL",
+  "2. Refresh the playlist",
+  "3. Test another channel",
+  "4. Check your internet connection",
+  "5. Update your IPTV player",
+  "6. Check the playlist source",
+  "Explore Different Entertainment Categories",
+  "Use Compatible Streaming Devices",
+  "Choose a Subscription Period",
+
+  // Blog 3
+  "Live TV and Entertainment in One Place",
+  "Sports and Live Events",
+  "HD and 4K Streaming Options",
+  "Compatible with Popular Devices",
+  "Flexible Subscription Plans",
+  "1. Check the Channels You Actually Watch",
+  "2. Test Streaming on Your Own Internet Connection",
+  "3. Confirm Device Compatibility",
+  "4. Compare the Total Subscription Cost",
+  "5. Check Support and Subscription Conditions",
+  "Australian and International TV Channels",
+  "Sports and Live Entertainment",
+  "Movies and TV Series",
 ]);
 
 const KNOWN_TABLES = [
-  {
-    headerMatch: (lines, i) => lines[i] === "Content category" && lines[i + 1] === "What to look for",
-    cols: 2,
-  },
-  {
-    headerMatch: (lines, i) => lines[i] === "Device" && lines[i + 1] === "IPTV compatibility",
-    cols: 2,
-  },
-  {
-    headerMatch: (lines, i) => lines[i] === "Streaming quality" && lines[i + 1] === "Suggested internet speed",
-    cols: 2,
-  },
-  {
-    headerMatch: (lines, i) => lines[i] === "Plan" && lines[i + 1] === "Duration" && lines[i + 2] === "Price",
-    cols: 3,
-  },
-  {
-    headerMatch: (lines, i) => lines[i] === "Feature" && lines[i + 1] === "What to look for",
-    cols: 2,
-  },
-  {
-    headerMatch: (lines, i) => lines[i] === "Streaming quality" && lines[i + 1] === "Suggested speed per stream",
-    cols: 2,
-  },
-  {
-    headerMatch: (lines, i) => lines[i] === "Comparison" && lines[i + 1] === "IPTV Box" && lines[i + 2] === "Smart TV",
-    cols: 3,
-  },
-  {
-    headerMatch: (lines, i) => lines[i] === "Problem" && lines[i + 1] === "Possible solution",
-    cols: 2,
-  },
+  { headerMatch: (lines, i) => lines[i] === "Requirement" && lines[i + 1] === "Why you need it", cols: 2 },
+  { headerMatch: (lines, i) => lines[i] === "Streaming quality" && lines[i + 1] === "Approximate data per hour", cols: 2 },
+  { headerMatch: (lines, i) => lines[i] === "Problem" && lines[i + 1] === "Possible reason" && lines[i + 2] === "What to try", cols: 3 },
+  { headerMatch: (lines, i) => lines[i] === "Plan" && lines[i + 1] === "Duration" && lines[i + 2] === "Price", cols: 3 },
+  { headerMatch: (lines, i) => lines[i] === "Playlist element" && lines[i + 1] === "Purpose", cols: 2 },
+  { headerMatch: (lines, i) => lines[i] === "Feature" && lines[i + 1] === "M3U" && lines[i + 2] === "M3U8", cols: 3 },
+  { headerMatch: (lines, i) => lines[i] === "Feature" && lines[i + 1] === "Free IPTV playlist" && lines[i + 2] === "Paid IPTV subscription", cols: 3 },
+  { headerMatch: (lines, i) => lines[i] === "Plan" && lines[i + 1] === "Subscription period" && lines[i + 2] === "Price", cols: 3 },
+  { headerMatch: (lines, i) => lines[i] === "Device" && lines[i + 1] === "Typical setup method", cols: 2 },
 ];
 
 const KNOWN_LIST_ITEMS = new Set([
-  // Blog 1
-  "Choose an IPTV service that provides access to the content you want.",
-  "Check whether your device is supported.",
-  "Install a compatible IPTV player if required.",
-  "Enter the connection details provided by the service.",
-  "Load the available channels and start watching.",
-  "Live television channels",
-  "Australian and international entertainment",
-  "News and current affairs",
-  "Sports and live events",
-  "Movies and TV series",
-  "Documentaries",
-  "Children's programming",
-  "Music and lifestyle content",
-  "Use an Ethernet connection where possible.",
-  "Connect your device to a 5 GHz Wi-Fi network if supported.",
-  "Keep your router in a central, open position.",
-  "Pause large downloads while streaming.",
-  "Restart your router and streaming device.",
-  "Test another channel to check whether the issue affects one stream or the whole service.",
-  "Content availability: Check whether the channels, sports and entertainment you want are included.",
-  "Device compatibility: Make sure the service works with your existing television or streaming device.",
-  "Streaming quality: Check supported resolutions and the internet requirements.",
-  "Connection limits: Find out how many devices can stream at the same time.",
-  "Customer support: Look for clear setup instructions and a way to get help with technical problems.",
-  "Pricing: Compare the full subscription cost in AUD, not just an advertised monthly equivalent.",
-  "Content rights: Confirm that the provider is authorised to distribute the content it offers.",
-
+  "Australian television channels", "News and current affairs", "Sports and live events",
+  "Movies and TV series", "Documentaries", "International entertainment", "Children's programmes",
+  "iOS compatibility", "Supported playlist formats", "M3U URL support",
+  "Xtream Codes compatibility, if required", "EPG support", "Channel organisation and favourites",
+  "App privacy information", "User reviews and developer details",
+  "M3U playlist URL", "Xtream Codes API login", "Local playlist file",
+  "Open your IPTV player on your iPhone.", "Find an option such as Add Playlist, Add M3U URL or Load Playlist.",
+  "Select the M3U URL option.", "Enter the playlist name if the application requests one.",
+  "Copy the M3U playlist URL supplied by your IPTV provider.", "Paste the complete URL into the required field.",
+  "Save the details and allow the application to load the playlist.", "Open the channel list and test a stream.",
+  "Open your compatible IPTV application.", "Select Add User, Login with Xtream Codes or a similar option.",
+  "Enter the account username supplied by your provider.", "Enter the corresponding password.",
+  "Add the server URL or portal address.", "Check the details for typing errors.",
+  "Select Login or Add User.", "Wait for the application to retrieve the available content.",
+  "Download the playlist file from the trusted source.", "Save it in the Files app on your iPhone.",
+  "Open an IPTV player that supports local playlist imports.", "Select its import or file upload option.",
+  "Browse to the saved M3U file.", "Select the file and allow the player to process it.",
+  "Open the playlist and test the available streams.",
+  "Open your IPTV player.", "Select the connected playlist or user profile.",
+  "Browse the available channel categories.", "Use the search option to find a channel.",
+  "Tap the channel you want to watch.", "Wait for the stream to load.",
+  "Use the playback controls to adjust the viewing experience.",
+  "Favourite channels", "Recently watched content", "Electronic Programme Guide (EPG)",
+  "Search and filtering", "Full-screen playback", "Audio and subtitle settings, where supported",
+  "AirPlay support, where available",
+  "Open Safari on your iPhone.", "Visit the web player address supplied by your IPTV provider.",
+  "Check that the website uses a secure connection.", "Enter your authorised login details if requested.",
+  "Load the available content.", "Select a supported channel and start playback.",
+  "Connect your iPhone and receiving device to the same Wi-Fi network.", "Open the IPTV application.",
+  "Start playing a supported stream.", "Look for the AirPlay icon in the playback controls.",
+  "Select your compatible television or receiving device.",
+  "Open Control Centre on your iPhone.", "Tap Screen Mirroring.",
+  "Select your compatible receiving device.", "Open your IPTV player and start playback.",
+  "Connect to home Wi-Fi whenever possible.", "Select a lower video quality if the player supports it.",
+  "Avoid leaving streams running in the background.", "Check your mobile data usage in iPhone Settings.",
+  "Disable automatic playback if your application provides that option.", "Be careful when watching high-resolution streams away from Wi-Fi.",
+  "Test your internet speed.", "Switch between Wi-Fi and mobile data to identify a network issue.",
+  "Restart your router if other devices are also experiencing problems.", "Close unnecessary background applications.",
+  "Reduce streaming quality if the player supports it.", "Update your IPTV application.",
+  "Contact your provider if multiple streams continue to fail.",
+  "Keep iOS updated: Install supported software updates to maintain application compatibility.",
+  "Use a trusted IPTV player: Download applications through official sources and review their privacy information.",
+  "Protect your playlist URL: Treat M3U links and account credentials as private information.",
+  "Use a stable connection: Reliable Wi-Fi can help reduce playback interruptions.",
+  "Check device compatibility: Make sure your player supports your iPhone model and iOS version.",
+  "Review content availability: Confirm which channels and programmes are included in your service.",
+  "Check connection limits: Some IPTV subscriptions restrict the number of simultaneous streams.",
+  "Check whether the provider is authorised to distribute its content.", "Review the service's terms and conditions.",
+  "Avoid unknown playlists and suspicious download websites.", "Do not assume that free or paid access automatically means a stream is authorised.",
+  "Protect your login information and personal details.",
   // Blog 2
-  "News and entertainment",
-  "Children's programmes",
-  "International television content",
-  "Connect the box to your TV: Use an HDMI cable to connect the device to an available HDMI port.",
-  "Connect to the internet: Use Wi-Fi or an Ethernet cable, depending on the device.",
-  "Install a compatible application: Choose an IPTV player or streaming application that supports your device.",
-  "Add your content access details: Follow the service's instructions to connect to the available channels and streams.",
-  "For everyday streaming: Choose a reliable device with a simple interface and good application support.",
-  "For 4K televisions: Look for supported 4K output and suitable hardware.",
-  "For older televisions: Check whether the TV has an available HDMI port.",
-  "For wired connections: Consider a box with an Ethernet port.",
-  "For flexible applications: Choose a device with a supported app store and regular updates.",
-  "For simple operation: Look for a comfortable remote control and an easy-to-use interface.",
-  "Device specifications and supported resolution.",
-  "Available applications and operating system.",
-  "Wi-Fi and Ethernet connectivity.",
-  "Manufacturer warranty and support.",
-  "Software updates and security features.",
-  "Total cost, including any accessories.",
+  "IPTV playlist: Contains the channel information and stream URLs.",
+  "IPTV player: An application that reads the playlist and plays compatible streams.",
+  "Internet connection: Allows your device to access the online video streams.",
+  "ABC iview", "SBS On Demand", "7plus", "9Now", "10",
+  "Who maintains the playlist.", "Whether the stream source is identifiable.",
+  "Whether the channel owner permits redistribution.", "When the playlist was last updated.",
+  "Whether the links use secure HTTPS connections.",
+  "Find a compatible playlist: Choose a publicly available M3U or M3U8 playlist from a source you trust.",
+  "Open your IPTV player: Install and launch a compatible application on your device.",
+  "Select the playlist option: Look for an option such as Add Playlist, Load M3U or Add URL.",
+  "Enter the playlist URL: Paste the complete playlist address if you are using an online playlist.",
+  "Import the file: If you downloaded an M3U file, select the file from your device where supported.",
+  "Wait for loading: Allow the application to process the playlist and organise its channels.",
+  "Test the streams: Open a few channels to check whether their links are working.",
+  "Open the app store on your Fire TV device.", "Search for a compatible IPTV player.",
+  "Install and launch the application.", "Select the option to add an M3U playlist.",
+  "Enter the authorised playlist URL.", "Wait for the channel list to load.",
+  "Open Google Play on your device.", "Find a compatible IPTV player.", "Install the application.",
+  "Choose the M3U playlist option.", "Enter your playlist URL or import the file.", "Browse the channels after the playlist loads.",
+  "Open the IPTV player.", "Choose the M3U import or URL option.",
+  "Paste your playlist address or select a supported file.", "Allow the application to load the channels.", "Select a stream to test playback.",
+  "Live television and entertainment", "Sports and live-event programming", "Different content categories for household viewing",
+  "Amazon Firestick and Fire TV", "Samsung Smart TVs", "LG Smart TVs", "Android TV and Google TV",
+  "Android phones and tablets", "iPhone and iPad", "Apple TV", "Windows and Mac computers", "Compatible TV boxes and streaming devices",
+  "Use recognised sources with identifiable maintainers.", "Avoid downloading suspicious executable files.",
+  "Do not provide passwords or payment details to unknown playlist websites.", "Check whether the broadcaster authorises the stream's distribution.",
+  "Avoid playlists advertising premium copyrighted channels for free without evidence of permission.",
+  "Keep your IPTV player and device software updated.", "Use secure connections where available.",
+  // Blog 3
+  "Content selection: Look for live TV, sports, movies, TV shows and international entertainment that match your interests.",
+  "Streaming quality: Check the available picture quality, including HD, Full HD and 4K options where supported.",
+  "Device compatibility: Make sure the service works with your Smart TV, Firestick, Android device, iPhone or computer.",
+  "Subscription flexibility: Compare monthly and longer-term plans to find an option that suits your budget.",
+  "Simple installation: Choose a provider that explains how to connect your subscription to a compatible IPTV player.",
+  "Customer assistance: Check how you can contact the provider if you need help with activation, setup or common streaming issues.",
+  "Transparent terms: Understand the subscription period, number of connections, renewal conditions and content distribution rights before paying.",
+  "Amazon Firestick and Fire TV devices", "Windows PCs and Mac computers", "Chromecast and compatible TV boxes",
+  "Australian news and general entertainment", "Movies and television series", "Kids' entertainment",
+  "Documentary and lifestyle channels", "International and regional programming",
+  "Using a stable NBN or other broadband connection.", "Connecting your television through Ethernet where possible.",
+  "Using a reliable 5 GHz Wi-Fi connection.", "Avoiding unnecessary downloads while streaming.", "Testing during your usual viewing hours.",
+  "Choose your subscription: Review the available plans and select the subscription period that suits you.",
+  "Confirm your device: Make sure your Smart TV, Firestick, mobile device or computer supports a compatible IPTV player.",
+  "Install an IPTV player: Download a suitable application from a trusted source.",
+  "Add your subscription details: Enter the M3U playlist URL or Xtream Codes details provided for your account, depending on the player's supported login method.",
+  "Load your content: Allow the application to process your playlist and display the available categories.",
+  "Start watching: Browse the available channels and on-demand sections.",
 ]);
 
 function flushList(blocks, items) {
@@ -350,27 +441,39 @@ function emitBlocks(blocks) {
 const postsMeta = [
   {
     meta: parseMeta(chunks[0]),
-    exportName: "iptvSydneyPost",
-    file: "src/lib/blog-iptv-sydney.ts",
-    date: "2026-12-07",
-    dateLabel: "7 Dec 2026",
+    exportName: "iptvOnIphonePost",
+    file: "src/lib/blog-australia-iptv-on-iphone.ts",
+    date: "2026-12-14",
+    dateLabel: "14 Dec 2026",
     category: "Guides",
     excerpt:
-      "Need IPTV in Sydney? Compare device support, live TV, sports, movies, setup tips and flexible AUD plans from Australians IPTV.",
-    coverImage: "/images/blog/iptv-sydney-cover.jpg",
-    coverAlt: "IPTV Sydney watch live TV, sports and movies across Sydney",
+      "Learn how to watch Australia IPTV on iPhone. Install a compatible IPTV app, add your playlist or login details & stream on iOS.",
+    coverImage: "/images/blog/australia-iptv-on-iphone-cover.jpg",
+    coverAlt: "Australia IPTV on iPhone install and watch guide",
   },
   {
     meta: parseMeta(chunks[1]),
-    exportName: "iptvBoxAustraliaPost",
-    file: "src/lib/blog-iptv-box-australia.ts",
-    date: "2026-12-07",
-    dateLabel: "7 Dec 2026",
-    category: "Devices",
+    exportName: "freePopularIptvPlaylistPost",
+    file: "src/lib/blog-free-popular-iptv-playlist.ts",
+    date: "2026-12-14",
+    dateLabel: "14 Dec 2026",
+    category: "Guides",
     excerpt:
-      "Compare IPTV box options in Australia. Learn about Android TV boxes, features, setup, apps and what to check before choosing a device.",
-    coverImage: "/images/blog/iptv-box-australia-cover.jpg",
-    coverAlt: "IPTV Box Australia devices, setup and buying guide",
+      "Find a free popular IPTV playlist, explore M3U sources, learn how to add channels to your IPTV player and discover reliable IPTV options in Australia.",
+    coverImage: "/images/blog/free-popular-iptv-playlist-cover.jpg",
+    coverAlt: "Free popular IPTV playlist M3U channels and setup guide",
+  },
+  {
+    meta: parseMeta(chunks[2]),
+    exportName: "bestIptvAustraliaPost",
+    file: "src/lib/blog-best-iptv-australia.ts",
+    date: "2026-12-14",
+    dateLabel: "14 Dec 2026",
+    category: "Guides",
+    excerpt:
+      "Compare the best IPTV Australia options with Australians IPTV. Explore flexible AU IPTV plans, live TV, sports, device support & subscription features.",
+    coverImage: "/images/blog/best-iptv-australia-cover.jpg",
+    coverAlt: "Best IPTV Australia from Australians IPTV guide",
   },
 ];
 
