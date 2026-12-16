@@ -9,6 +9,8 @@ import { iptvBoxAustraliaPost } from "@/lib/blog-iptv-box-australia";
 import { iptvOnIphonePost } from "@/lib/blog-australia-iptv-on-iphone";
 import { freePopularIptvPlaylistPost } from "@/lib/blog-free-popular-iptv-playlist";
 import { bestIptvAustraliaPost } from "@/lib/blog-best-iptv-australia";
+import { iptvVlcPlayerPost } from "@/lib/blog-iptv-vlc-player";
+import { xtreamIptvPost } from "@/lib/blog-xtream-iptv";
 
 export type { BlogBlock, BlogPost } from "@/lib/blog-types";
 export { onlinePlayerPost } from "@/lib/blog-online-player";
@@ -18,6 +20,8 @@ export { iptvBoxAustraliaPost } from "@/lib/blog-iptv-box-australia";
 export { iptvOnIphonePost } from "@/lib/blog-australia-iptv-on-iphone";
 export { freePopularIptvPlaylistPost } from "@/lib/blog-free-popular-iptv-playlist";
 export { bestIptvAustraliaPost } from "@/lib/blog-best-iptv-australia";
+export { iptvVlcPlayerPost } from "@/lib/blog-iptv-vlc-player";
+export { xtreamIptvPost } from "@/lib/blog-xtream-iptv";
 
 export const blogIndex = {
   title: "Blog",
@@ -25,6 +29,8 @@ export const blogIndex = {
 };
 
 export const posts: BlogPost[] = [
+  iptvVlcPlayerPost,
+  xtreamIptvPost,
   iptvOnIphonePost,
   freePopularIptvPlaylistPost,
   bestIptvAustraliaPost,
