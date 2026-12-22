@@ -1,6 +1,6 @@
 import { site } from "@/lib/site";
 
-const NUMBER = "447532818129";
+const NUMBER = "61480810548";
 const SITE_TAG = `Website: ${site.url}`;
 
 function withSite(message: string) {
@@ -30,7 +30,7 @@ function buildHref(text: string) {
 
 export const whatsapp = {
   number: NUMBER,
-  display: "+44 7532 818129",
+  display: "+61 480 810 548",
   message: messages.default,
   href: buildHref(messages.default),
   supportHref: buildHref(messages.support),
