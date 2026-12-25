@@ -48,7 +48,7 @@ export const plansIntro = {
 export const plans: Plan[] = [
   {
     name: "Basic",
-    price: "$12",
+    price: "$16",
     duration: "1 Month",
     cta: "Get 1 Month",
     features: [
@@ -61,7 +61,7 @@ export const plans: Plan[] = [
   },
   {
     name: "Standard",
-    price: "$25",
+    price: "$30",
     duration: "3 Months",
     cta: "Get 3 Months",
     features: [
@@ -74,7 +74,7 @@ export const plans: Plan[] = [
   },
   {
     name: "Premium",
-    price: "$40",
+    price: "$50",
     duration: "6 Months",
     cta: "Get 6 Months",
     features: [
@@ -87,7 +87,7 @@ export const plans: Plan[] = [
   },
   {
     name: "Super",
-    price: "$55",
+    price: "$65",
     duration: "12 Months",
     cta: "Get 12 Months",
     featured: true,
